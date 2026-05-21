@@ -1,0 +1,862 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}User Management{% endblock %}
+
+{% block content %}
+<style>
+  /* ── Design Tokens ───────────────────────────────────────── */
+  :root {
+    --ink:       #0f1117;
+    --ink-2:     #3a3f4b;
+    --ink-3:     #6b7280;
+    --surface:   #ffffff;
+    --surface-2: #f4f5f7;
+    --surface-3: #eaecf0;
+    --accent:    #2563eb;
+    --accent-lt: #eff6ff;
+    --accent-dk: #1d4ed8;
+    --green:     #16a34a;
+    --green-lt:  #f0fdf4;
+    --amber:     #d97706;
+    --amber-lt:  #fffbeb;
+    --red:       #dc2626;
+    --red-lt:    #fef2f2;
+    --violet:    #7c3aed;
+    --violet-lt: #f5f3ff;
+    --border:    rgba(0,0,0,0.08);
+    --shadow:    0 1px 3px rgba(0,0,0,0.07), 0 1px 2px rgba(0,0,0,0.05);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.1);
+    --radius:    12px;
+    --radius-sm: 8px;
+    --font:      'DM Sans', system-ui, sans-serif;
+  }
+
+  /* ── Base ─────────────────────────────────────────────────── */
+  .um-wrap * { box-sizing: border-box; }
+  .um-wrap {
+    font-family: var(--font);
+    background: var(--surface-2);
+    min-height: 100vh;
+    padding: 96px 2rem 3rem;
+    color: var(--ink);
+  }
+
+  /* ── Page header ─────────────────────────────────────────── */
+  .um-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+  .um-header h1 {
+    font-size: 1.625rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin: 0 0 .25rem;
+    color: var(--ink);
+  }
+  .um-header p {
+    font-size: .875rem;
+    color: var(--ink-3);
+    margin: 0;
+  }
+
+  /* ── Stat cards ──────────────────────────────────────────── */
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.75rem;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem 1.5rem;
+    box-shadow: var(--shadow);
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  .stat-icon {
+    width: 44px; height: 44px;
+    border-radius: var(--radius-sm);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-size: 1.25rem;
+  }
+  .stat-icon.blue   { background: var(--accent-lt);  color: var(--accent); }
+  .stat-icon.green  { background: var(--green-lt);   color: var(--green); }
+  .stat-icon.amber  { background: var(--amber-lt);   color: var(--amber); }
+  .stat-icon.violet { background: var(--violet-lt);  color: var(--violet); }
+  .stat-icon.red    { background: var(--red-lt);     color: var(--red); }
+  .stat-label {
+    font-size: .72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--ink-3);
+    margin-bottom: .25rem;
+  }
+  .stat-value {
+    font-size: 1.625rem;
+    font-weight: 700;
+    letter-spacing: -.03em;
+    color: var(--ink);
+    line-height: 1;
+  }
+
+  /* ── Toolbar ─────────────────────────────────────────────── */
+  .toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+    flex-wrap: wrap;
+  }
+  .toolbar-left {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    flex: 1;
+    flex-wrap: wrap;
+  }
+  .search-box {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: .5rem .875rem;
+    flex: 1;
+    min-width: 200px;
+    max-width: 360px;
+    box-shadow: var(--shadow);
+  }
+  .search-box input {
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: .875rem;
+    color: var(--ink);
+    width: 100%;
+  }
+  .search-box .material-symbols-outlined {
+    font-size: 18px;
+    color: var(--ink-3);
+    flex-shrink: 0;
+  }
+  .filter-select {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: .5rem .875rem;
+    font-size: .875rem;
+    color: var(--ink);
+    cursor: pointer;
+    box-shadow: var(--shadow);
+    outline: none;
+    appearance: none;
+    padding-right: 2rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right .6rem center;
+  }
+  .btn-add {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .55rem 1.1rem;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-size: .875rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: 0 2px 6px rgba(37,99,235,.35);
+    transition: background .15s;
+  }
+  .btn-add:hover { background: var(--accent-dk); }
+  .btn-add .material-symbols-outlined { font-size: 18px; }
+
+  /* ── Table card ──────────────────────────────────────────── */
+  .table-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .table-scroll { overflow-x: auto; }
+  table.um-table {
+    width: 100%;
+    border-collapse: collapse;
+    white-space: nowrap;
+  }
+  .um-table thead tr {
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--border);
+  }
+  .um-table th {
+    padding: .75rem 1.25rem;
+    font-size: .7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    color: var(--ink-3);
+    text-align: left;
+  }
+  .um-table td {
+    padding: 1rem 1.25rem;
+    font-size: .875rem;
+    color: var(--ink-2);
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  .um-table tbody tr:last-child td { border-bottom: none; }
+  .um-table tbody tr:hover { background: #fafbfc; }
+
+  /* user cell */
+  .user-cell { display: flex; align-items: center; gap: .875rem; }
+  .user-avatar {
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+    background: var(--surface-3);
+    border: 2px solid var(--surface-3);
+  }
+  .user-name {
+    font-weight: 600;
+    font-size: .875rem;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+  .user-email {
+    font-size: .75rem;
+    color: var(--ink-3);
+    margin-top: .1rem;
+  }
+
+  /* role badge */
+  .badge {
+    display: inline-block;
+    padding: .2rem .65rem;
+    border-radius: 9999px;
+    font-size: .72rem;
+    font-weight: 600;
+    letter-spacing: .02em;
+    white-space: nowrap;
+  }
+  .badge-admin    { background: var(--red-lt);    color: #991b1b; }
+  .badge-manager  { background: var(--amber-lt);  color: #92400e; }
+  .badge-employee { background: var(--accent-lt); color: #1e40af; }
+  .badge-hr       { background: var(--violet-lt); color: #5b21b6; }
+  .badge-default  { background: var(--surface-3); color: var(--ink-2); }
+
+  /* status */
+  .status-dot {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    font-size: .8rem;
+  }
+  .status-dot::before {
+    content: '';
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .status-dot.active::before   { background: var(--green); box-shadow: 0 0 0 2px #bbf7d0; }
+  .status-dot.inactive::before { background: var(--ink-3); }
+
+  /* action menu */
+  .action-wrap { position: relative; display: inline-block; }
+  .btn-action {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--ink-3);
+    padding: .3rem;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    transition: background .12s, color .12s;
+  }
+  .btn-action:hover { background: var(--surface-3); color: var(--ink); }
+  .dropdown-menu {
+    display: none;
+    position: absolute;
+    right: 0;
+    top: calc(100% + 4px);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-md);
+    min-width: 140px;
+    z-index: 50;
+    overflow: hidden;
+  }
+  .dropdown-menu.open { display: block; }
+  .dropdown-menu a,
+  .dropdown-menu button {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    width: 100%;
+    padding: .55rem 1rem;
+    font-size: .8rem;
+    color: var(--ink-2);
+    background: none;
+    border: none;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background .1s;
+  }
+  .dropdown-menu a:hover,
+  .dropdown-menu button:hover { background: var(--surface-2); }
+  .dropdown-menu .danger { color: var(--red); }
+  .dropdown-menu .material-symbols-outlined { font-size: 16px; }
+
+  /* ── Pagination ──────────────────────────────────────────── */
+  .pagination-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: .875rem 1.25rem;
+    border-top: 1px solid var(--border);
+    background: var(--surface-2);
+    font-size: .8rem;
+    color: var(--ink-3);
+    flex-wrap: wrap;
+    gap: .5rem;
+  }
+  .page-btns { display: flex; align-items: center; gap: .35rem; }
+  .page-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px; height: 32px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink-2);
+    font-size: .8rem;
+    font-weight: 500;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background .12s, border-color .12s;
+  }
+  .page-btn:hover       { background: var(--surface-3); border-color: rgba(0,0,0,.14); }
+  .page-btn.active      { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .page-btn.disabled    { opacity: .4; pointer-events: none; }
+  .page-btn .material-symbols-outlined { font-size: 16px; }
+
+  /* ── Modal ───────────────────────────────────────────────── */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15,17,23,.45);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    background: var(--surface);
+    border-radius: var(--radius);
+    box-shadow: 0 20px 60px rgba(0,0,0,.2);
+    width: 100%;
+    max-width: 640px;
+    max-height: 90vh;
+    overflow-y: auto;
+    animation: slideUp .2s ease;
+  }
+  @keyframes slideUp {
+    from { transform: translateY(16px); opacity: 0; }
+    to   { transform: translateY(0);    opacity: 1; }
+  }
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .modal-title { font-size: 1rem; font-weight: 700; color: var(--ink); }
+  .modal-body  { padding: 1.5rem; }
+  .modal-close {
+    width: 32px; height: 32px;
+    background: var(--surface-2);
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--ink-3);
+    font-size: 1.1rem;
+    transition: background .12s;
+  }
+  .modal-close:hover { background: var(--surface-3); }
+
+  /* form layout */
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+  @media (max-width: 520px) { .form-grid { grid-template-columns: 1fr; } }
+  .form-full { grid-column: 1 / -1; }
+  .form-group { display: flex; flex-direction: column; gap: .35rem; }
+  .form-label { font-size: .78rem; font-weight: 600; color: var(--ink-2); }
+  .form-input {
+    padding: .55rem .875rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: .875rem;
+    color: var(--ink);
+    background: var(--surface);
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+    width: 100%;
+  }
+  .form-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+  }
+  select.form-input { appearance: none; cursor: pointer; }
+  input[type="file"].form-input { padding: .4rem .875rem; cursor: pointer; }
+  .form-check {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    font-size: .85rem;
+    color: var(--ink-2);
+    cursor: pointer;
+  }
+  .form-check input { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+
+  .modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: .75rem;
+    padding: 1.25rem 1.5rem;
+    border-top: 1px solid var(--border);
+  }
+  .btn-cancel {
+    padding: .55rem 1.1rem;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: .875rem;
+    font-weight: 600;
+    color: var(--ink-2);
+    cursor: pointer;
+    transition: background .12s;
+  }
+  .btn-cancel:hover { background: var(--surface-3); }
+  .btn-submit {
+    padding: .55rem 1.4rem;
+    background: var(--accent);
+    border: none;
+    border-radius: var(--radius-sm);
+    font-size: .875rem;
+    font-weight: 600;
+    color: #fff;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(37,99,235,.35);
+    transition: background .12s;
+  }
+  .btn-submit:hover { background: var(--accent-dk); }
+
+  /* flash messages */
+  .flash { padding: .65rem .875rem; border-radius: var(--radius-sm); font-size: .82rem; margin-bottom: .75rem; }
+  .flash-success { background: var(--green-lt); color: #166534; }
+  .flash-error   { background: var(--red-lt);   color: #991b1b; }
+
+  /* empty state */
+  .empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+    color: var(--ink-3);
+  }
+  .empty-state .material-symbols-outlined { font-size: 48px; opacity: .3; display: block; margin: 0 auto .75rem; }
+  .empty-state p { font-size: .9rem; }
+
+  /* Responsive tweaks */
+  @media (max-width: 768px) {
+    .um-wrap { padding: 80px 1rem 2rem; }
+    .stat-grid { grid-template-columns: repeat(2, 1fr); }
+    .um-table th:nth-child(4),
+    .um-table td:nth-child(4) { display: none; }
+  }
+  @media (max-width: 480px) {
+    .stat-grid { grid-template-columns: 1fr 1fr; }
+    .um-table th:nth-child(3),
+    .um-table td:nth-child(3) { display: none; }
+  }
+</style>
+
+<div class="um-wrap">
+
+  <!-- Page Header -->
+  <div class="um-header">
+    <div>
+      <h1>User Management</h1>
+      <p>Manage personnel, roles, and access across the platform.</p>
+    </div>
+  </div>
+
+  <!-- Stat Cards -->
+  <div class="stat-grid">
+    <div class="stat-card">
+      <div class="stat-icon blue"><span class="material-symbols-outlined">group</span></div>
+      <div>
+        <div class="stat-label">Total Users</div>
+        <div class="stat-value">{{ total_users }}</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon green"><span class="material-symbols-outlined">check_circle</span></div>
+      <div>
+        <div class="stat-label">Active</div>
+        <div class="stat-value">{{ active_count }}</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon amber"><span class="material-symbols-outlined">badge</span></div>
+      <div>
+        <div class="stat-label">Employees</div>
+        <div class="stat-value">{{ employee_count }}</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon red"><span class="material-symbols-outlined">admin_panel_settings</span></div>
+      <div>
+        <div class="stat-label">Admins</div>
+        <div class="stat-value">{{ admin_count }}</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon violet"><span class="material-symbols-outlined">manage_accounts</span></div>
+      <div>
+        <div class="stat-label">Managers</div>
+        <div class="stat-value">{{ manager_count }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <form method="GET" id="filterForm" class="toolbar-left">
+      <div class="search-box">
+        <span class="material-symbols-outlined">search</span>
+        <input name="q" value="{{ request.GET.q }}" placeholder="Search name, email, role…" type="text" autocomplete="off">
+      </div>
+      <select name="role" class="filter-select" onchange="document.getElementById('filterForm').submit();">
+        <option value="">All Roles</option>
+        <option value="admin"    {% if request.GET.role == "admin"    %}selected{% endif %}>Admin</option>
+        <option value="manager"  {% if request.GET.role == "manager"  %}selected{% endif %}>Manager</option>
+        <option value="employee" {% if request.GET.role == "employee" %}selected{% endif %}>Employee</option>
+        <option value="hr"       {% if request.GET.role == "hr"       %}selected{% endif %}>HR</option>
+      </select>
+      {% if request.GET.q or request.GET.role %}
+      <a href="{% url 'userManagement' %}" style="font-size:.8rem;color:var(--ink-3);text-decoration:none;display:flex;align-items:center;gap:.25rem;">
+        <span class="material-symbols-outlined" style="font-size:16px;">close</span> Clear
+      </a>
+      {% endif %}
+    </form>
+    <button type="button" id="openModal" class="btn-add">
+      <span class="material-symbols-outlined">person_add</span>
+      Add User
+    </button>
+  </div>
+
+  <!-- Table Card -->
+  <div class="table-card">
+    <div class="table-scroll">
+      <table class="um-table">
+        <thead>
+          <tr>
+            <th>User</th>
+            <th>Role</th>
+            <th>Status</th>
+            <th>Last Active</th>
+            <th>Phone</th>
+            <th style="text-align:right;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for user in users %}
+          <tr>
+            <!-- User -->
+            <td>
+              <div class="user-cell">
+                {% if user.profile_image %}
+                  <img class="user-avatar" src="{{ user.profile_image.url }}" alt="{{ user.username }}">
+                {% else %}
+                  <div class="user-avatar" style="background:var(--accent-lt);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.8rem;color:var(--accent);">
+                    {{ user.first_name|first|upper }}{{ user.last_name|first|upper }}
+                  </div>
+                {% endif %}
+                <div>
+                  <div class="user-name">{{ user.get_full_name|default:user.username }}</div>
+                  <div class="user-email">{{ user.email }}</div>
+                </div>
+              </div>
+            </td>
+
+            <!-- Role -->
+            <td>
+              {% if user.role == "admin" %}
+                <span class="badge badge-admin">Admin</span>
+              {% elif user.role == "manager" %}
+                <span class="badge badge-manager">Manager</span>
+              {% elif user.role == "employee" %}
+                <span class="badge badge-employee">Employee</span>
+              {% elif user.role == "hr" %}
+                <span class="badge badge-hr">HR</span>
+              {% else %}
+                <span class="badge badge-default">{{ user.role|title }}</span>
+              {% endif %}
+            </td>
+
+            <!-- Status -->
+            <td>
+              {% if user.is_active %}
+                <span class="status-dot active">Active</span>
+              {% else %}
+                <span class="status-dot inactive">Inactive</span>
+              {% endif %}
+            </td>
+
+            <!-- Last Active -->
+            <td>
+              {% if user.last_login %}
+                {{ user.last_login|timesince }} ago
+              {% else %}
+                <span style="color:var(--ink-3);">Never</span>
+              {% endif %}
+            </td>
+
+            <!-- Phone -->
+            <td>
+              {% if user.phone %}
+                {{ user.phone }}
+              {% else %}
+                <span style="color:var(--ink-3);">—</span>
+              {% endif %}
+            </td>
+
+            <!-- Actions -->
+            <td style="text-align:right;">
+              <div class="action-wrap">
+                <button class="btn-action" onclick="toggleDropdown(this)" aria-label="User actions">
+                  <span class="material-symbols-outlined">more_vert</span>
+                </button>
+                <div class="dropdown-menu">
+                  <a href="#"><span class="material-symbols-outlined">edit</span> Edit</a>
+                  <a href="#"><span class="material-symbols-outlined">key</span> Reset Password</a>
+                  <a href="#" class="danger"><span class="material-symbols-outlined">delete</span> Delete</a>
+                </div>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="6">
+              <div class="empty-state">
+                <span class="material-symbols-outlined">manage_search</span>
+                <p>No users found{% if request.GET.q %} for "{{ request.GET.q }}"{% endif %}.</p>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    {% if page_obj.paginator.num_pages > 1 %}
+    <div class="pagination-row">
+      <span>
+        Showing {{ page_obj.start_index }}–{{ page_obj.end_index }}
+        of {{ page_obj.paginator.count }} user{{ page_obj.paginator.count|pluralize }}
+      </span>
+      <div class="page-btns">
+        {% if page_obj.has_previous %}
+          <a class="page-btn" href="?{% if request.GET.q %}q={{ request.GET.q }}&{% endif %}{% if request.GET.role %}role={{ request.GET.role }}&{% endif %}page={{ page_obj.previous_page_number }}">
+            <span class="material-symbols-outlined">chevron_left</span>
+          </a>
+        {% else %}
+          <span class="page-btn disabled"><span class="material-symbols-outlined">chevron_left</span></span>
+        {% endif %}
+
+        {% for num in page_obj.paginator.page_range %}
+          {% if num == page_obj.number %}
+            <span class="page-btn active">{{ num }}</span>
+          {% elif num >= page_obj.number|add:"-2" and num <= page_obj.number|add:"2" %}
+            <a class="page-btn" href="?{% if request.GET.q %}q={{ request.GET.q }}&{% endif %}{% if request.GET.role %}role={{ request.GET.role }}&{% endif %}page={{ num }}">{{ num }}</a>
+          {% endif %}
+        {% endfor %}
+
+        {% if page_obj.has_next %}
+          <a class="page-btn" href="?{% if request.GET.q %}q={{ request.GET.q }}&{% endif %}{% if request.GET.role %}role={{ request.GET.role }}&{% endif %}page={{ page_obj.next_page_number }}">
+            <span class="material-symbols-outlined">chevron_right</span>
+          </a>
+        {% else %}
+          <span class="page-btn disabled"><span class="material-symbols-outlined">chevron_right</span></span>
+        {% endif %}
+      </div>
+    </div>
+    {% else %}
+    <div class="pagination-row">
+      <span>{{ page_obj.paginator.count }} user{{ page_obj.paginator.count|pluralize }}</span>
+    </div>
+    {% endif %}
+  </div>
+
+</div><!-- /um-wrap -->
+
+
+<!-- ── Add User Modal ──────────────────────────────────────── -->
+<div id="userModal" class="modal-backdrop {% if show_modal %}open{% endif %}">
+  <div class="modal-box" role="dialog" aria-labelledby="modalTitle">
+
+    <div class="modal-header">
+      <span class="modal-title" id="modalTitle">Add New User</span>
+      <button class="modal-close" id="closeModal" aria-label="Close">✕</button>
+    </div>
+
+    <form method="POST" action="{% url 'createUser' %}" enctype="multipart/form-data">
+      {% csrf_token %}
+      <div class="modal-body">
+
+        {% if messages %}
+          {% for message in messages %}
+          <div class="flash {% if message.tags == 'error' %}flash-error{% else %}flash-success{% endif %}">
+            {{ message }}
+          </div>
+          {% endfor %}
+        {% endif %}
+
+        <div class="form-grid">
+
+          <div class="form-group">
+            <label class="form-label" for="id_username">Username *</label>
+            <input id="id_username" class="form-input" name="username" type="text" placeholder="johndoe" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="id_email">Email</label>
+            <input id="id_email" class="form-input" name="email" type="email" placeholder="john@company.com">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="id_first_name">First Name *</label>
+            <input id="id_first_name" class="form-input" name="first_name" type="text" placeholder="John" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="id_last_name">Last Name *</label>
+            <input id="id_last_name" class="form-input" name="last_name" type="text" placeholder="Doe" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="id_password">Password *</label>
+            <input id="id_password" class="form-input" name="password" type="password" placeholder="••••••••" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="id_phone">Phone</label>
+            <input id="id_phone" class="form-input" name="phone" type="tel" placeholder="+91 98765 43210">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="id_role">Role *</label>
+            <select id="id_role" class="form-input" name="role" required>
+              <option value="">Select role…</option>
+              <option value="admin">Admin</option>
+              <option value="manager">Manager</option>
+              <option value="employee">Employee</option>
+              <option value="hr">HR</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="id_profile_image">Profile Photo</label>
+            <input id="id_profile_image" class="form-input" name="profile_image" type="file" accept="image/*">
+          </div>
+
+          <div class="form-full" style="display:flex;align-items:center;gap:.75rem;padding:.25rem 0;">
+            <label class="form-check">
+              <input type="checkbox" name="is_active" checked>
+              Mark user as active
+            </label>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" id="cancelModal">Cancel</button>
+        <button type="submit" class="btn-submit">Create User</button>
+      </div>
+    </form>
+
+  </div>
+</div>
+
+
+<script>
+// Modal controls
+const modal     = document.getElementById("userModal");
+const openBtn   = document.getElementById("openModal");
+const closeBtn  = document.getElementById("closeModal");
+const cancelBtn = document.getElementById("cancelModal");
+
+function openModal()  { modal.classList.add("open"); }
+function closeModal() { modal.classList.remove("open"); }
+
+openBtn.addEventListener("click",  openModal);
+closeBtn.addEventListener("click", closeModal);
+cancelBtn.addEventListener("click", closeModal);
+modal.addEventListener("click", e => { if (e.target === modal) closeModal(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+
+// Dropdown menus
+function toggleDropdown(btn) {
+  const menu = btn.nextElementSibling;
+  const allMenus = document.querySelectorAll(".dropdown-menu.open");
+  allMenus.forEach(m => { if (m !== menu) m.classList.remove("open"); });
+  menu.classList.toggle("open");
+}
+document.addEventListener("click", e => {
+  if (!e.target.closest(".action-wrap")) {
+    document.querySelectorAll(".dropdown-menu.open").forEach(m => m.classList.remove("open"));
+  }
+});
+
+// Search on Enter
+document.querySelector(".search-box input").addEventListener("keydown", e => {
+  if (e.key === "Enter") document.getElementById("filterForm").submit();
+});
+
+// Auto-dismiss flash messages
+setTimeout(() => {
+  document.querySelectorAll(".flash").forEach(el => {
+    el.style.transition = "opacity .4s";
+    el.style.opacity = "0";
+    setTimeout(() => el.remove(), 400);
+  });
+}, 3500);
+</script>
+{% endblock %}
